@@ -6,8 +6,7 @@ PixelChess never really sees "a board." It sees a **picture**, once, in a single
 forward pass — no search, no rules, no piece values handed to it. And yet, from
 pixels alone, it learned to *feel* who is winning.
 
-That's the whole idea. Everything runs 100% in your browser: the model, the
-board renderer, and the search. No server, no API. 🧠
+Demo in: https://acidburn86.github.io/pixel-chess-engine/
 
 ---
 
