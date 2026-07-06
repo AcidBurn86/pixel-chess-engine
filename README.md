@@ -96,3 +96,9 @@ vendor/chess.min.js   move generation & rules
 The training pipeline, dataset generator, and notebooks are **not** part of this
 repo — this is just the finished, self-contained thing that plays. Evaluation
 labels were produced with Stockfish.
+
+---
+
+## Author
+
+Built by **Marcos Pimienta** — say hi on X: [@MarcosPimi](https://x.com/MarcosPimi) 👋
