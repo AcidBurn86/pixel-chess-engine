@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>♞</text></svg>">
+<title>PixelChess · a chess engine that plays from images</title>
+<style>
+  :root{ --bg:#14151a; --panel:#1d1f27; --line:#2c2f3a; --tx:#e8e8ea; --mut:#8a8f9c;
+         --light:#eeeed2; --dark:#769656; --sel:#f6d66b; --tgt:#7ee27e; --acc:#6ea8ff; }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);margin:0;padding:16px}
+  h1{font-size:19px;margin:0 0 4px} .sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  #board{width:432px;height:432px;display:grid;grid-template-columns:repeat(8,1fr);
+         grid-template-rows:repeat(8,1fr);border:2px solid var(--line);user-select:none}
+  .sq{display:flex;align-items:center;justify-content:center;font-size:38px;cursor:pointer;position:relative;line-height:1}
+  .sq.light{background:var(--light)} .sq.dark{background:var(--dark)}
+  .sq .pc{-webkit-text-stroke:1.6px #1a1a1a;paint-order:stroke fill}
+  .sq .pc.w{color:#fafafa} .sq .pc.b{color:#111}
+  .sq.sel{box-shadow:inset 0 0 0 4px var(--sel)}
+  .sq.tgt::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;
+                 background:rgba(46,160,67,.55)}
+  .sq.tgt.cap::after{width:82%;height:82%;background:transparent;border:5px solid rgba(46,160,67,.55);border-radius:50%}
+  .coord{position:absolute;font-size:9px;color:rgba(0,0,0,.45);top:1px;left:2px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:340px;max-width:460px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  button{background:#2a2d38;color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:7px 11px;cursor:pointer;font-size:13px}
+  button:hover{background:#343846} button:disabled{opacity:.5;cursor:default}
+  button.primary{background:#274a2e;border-color:#356b3f}
+  select,input{background:#2a2d38;color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:13px}
+  input#fen{width:100%;margin-top:6px;font-family:ui-monospace,monospace;font-size:11px}
+  #status{font-size:13px;color:var(--mut);min-height:18px;margin:6px 0}
+  .evalline{font-size:15px;margin:8px 0}
+  .evalline b{font-size:19px}
+  .eye{display:flex;gap:12px;align-items:flex-start;margin:8px 0}
+  .eye canvas{width:150px;height:150px;image-rendering:auto;border:1px solid var(--line);border-radius:6px}
+  .eye .cap{font-size:11px;color:var(--mut)}
+  .tabs{display:flex;gap:4px;margin:10px 0 6px;flex-wrap:wrap}
+  .tab{padding:5px 10px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:12px;color:var(--mut)}
+  .tab.on{background:#2a3550;color:var(--tx);border-color:var(--acc)}
+  .pv{font-family:ui-monospace,monospace;font-size:13px;background:#12141a;border:1px solid var(--line);
+      border-radius:6px;padding:8px;margin:6px 0;line-height:1.6;word-break:break-word}
+  table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:3px 7px;text-align:right} th:first-child,td:first-child{text-align:left}
+  th{color:var(--mut)} tr.best td{background:#16351f}
+  .meta{font-size:11px;color:var(--mut);margin-top:4px}
+  .note{font-size:12px;background:#1d1f27;border:1px solid var(--line);border-left:3px solid var(--acc);
+        border-radius:8px;padding:8px 10px;margin:0 0 14px;max-width:920px;line-height:1.5}
+  .note b{color:var(--tx)} .note code{background:#12141a;padding:1px 5px;border-radius:4px;font-size:11px}
+  #backend.gpu{color:#7ee27e} #backend.cpu{color:#e0c060}
+  .topbar{display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px;flex-wrap:wrap}
+  .brand{font-size:21px;font-weight:700;letter-spacing:.2px}
+  .brand .px{color:var(--acc)}
+  .topnav{display:flex;gap:6px}
+  .navbtn{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:13px}
+  .navbtn.on{background:#2a3550;color:var(--tx);border-color:var(--acc)}
+  .info{max-width:900px;line-height:1.65;font-size:14px;color:#d7dae2}
+  .info h2{font-size:18px;margin:26px 0 8px;color:#fff}
+  .info h3{font-size:15px;margin:18px 0 6px;color:var(--acc)}
+  .info p{margin:8px 0} .info .lead{font-size:15px;color:#eef0f4}
+  .info code{background:#12141a;padding:1px 5px;border-radius:4px;font-size:12px}
+  .info ul{margin:8px 0;padding-left:20px} .info li{margin:5px 0}
+  .info .step{border-left:3px solid var(--line);padding-left:14px;margin:12px 0}
+  .info .step.warn{border-left-color:#e0c060} .info .step.ok{border-left-color:#7ee27e}
+  .info .tag{display:inline-block;background:#12141a;border:1px solid var(--line);border-radius:6px;
+             padding:3px 9px;font-size:12px;margin:3px 5px 3px 0;font-family:ui-monospace,monospace}
+  .exgrid{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0}
+  .excard{background:#12141a;border:1px solid var(--line);border-radius:10px;padding:10px;width:190px}
+  .excard img{width:168px;height:168px;image-rendering:auto;border-radius:6px;border:1px solid var(--line);display:block;margin:0 auto 8px}
+  .excard .lab{font-size:11px;color:var(--mut);margin:4px 0}
+  .excard .lab b{color:#e8e8ea;font-size:13px}
+  .m-ok{color:#7ee27e} .m-near{color:#e0c060} .m-bad{color:#ff6fae}
+  .info .hero{background:linear-gradient(135deg,#1b2440,#15161d);border:1px solid var(--acc);
+              border-radius:12px;padding:18px 20px;margin:0 0 20px}
+  .info .hero h2{margin:0 0 6px;font-size:22px;color:#fff}
+  .info .hero .kick{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+  .info .hero p{color:#e4e7ee;margin:9px 0;font-size:14.5px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="px">▩</span> Pixel<span class="px">Chess</span></div>
+  <nav class="topnav">
+    <button class="navbtn on" data-view="play">▶ Play</button>
+    <button class="navbtn" data-view="info">ℹ Project info</button>
+  </nav>
+</header>
+
+<section id="view-play">
+<div class="sub">A chess engine whose evaluation is a neural network that only ever sees an <b>image</b> of the board (the synthetic render below), running 100% on your device. Search: minimax + α-β + quiescence.</div>
+
+<div class="note">
+  <b>⚡ Speed:</b> the neural network runs in your browser. Current backend:
+  <b><span id="backend" class="cpu">loading…</span></b>.
+  On <b>WASM (CPU)</b> each evaluation takes ~150&nbsp;ms, so a move can take several seconds.
+  With <b>WebGPU (GPU)</b> it is <b>dramatically faster</b> (roughly 5–15×), making higher plies playable in real time.
+  WebGPU needs a <b>secure context</b> (HTTPS or <code>localhost</code>); on Linux Chrome also enable
+  <code>chrome://flags/#enable-unsafe-webgpu</code> and <code>#enable-vulkan</code>, then relaunch.
+</div>
+
+<div class="wrap">
+  <div>
+    <div id="board"></div>
+    <div class="meta" id="turnline"></div>
+    <div class="panel" style="margin-top:12px;max-width:432px;min-width:0;padding:10px">
+      <div style="font-size:13px;color:var(--mut);margin-bottom:6px">⏱ time per move</div>
+      <div id="movelog" style="max-height:240px;overflow:auto;font-size:12px">—</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <label>ply <select id="depth"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <button id="analyze">Analyze</button>
+      <button id="engine" class="primary">Engine move</button>
+      <label style="font-size:12px"><input type="checkbox" id="auto" checked> auto-reply</label>
+      <button id="undo">Undo</button>
+      <button id="reset">Reset</button>
+    </div>
+    <input id="fen" spellcheck="false" placeholder="paste a FEN and press Enter">
+    <div id="status">loading model…</div>
+
+    <div class="evalline" id="evalline"></div>
+    <div class="eye">
+      <canvas id="eye" width="320" height="320"></canvas>
+      <div><div class="cap">what the model “sees”</div><div class="cap" id="eyemeta"></div></div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <div id="depthview"></div>
+  </div>
+</div>
+</section>
+
+<section id="view-info" style="display:none">
+<div class="info">
+  <div class="hero">
+    <div class="kick">a vision model that captures something like instinct</div>
+    <h2>Can a model that only <i>looks</i> learn chess?</h2>
+    <p>PixelChess never really sees "a board" — it sees a <b>picture</b>, once, in a single forward pass. No search, no rules, no piece values are handed to it. Yet to match a real engine's evaluation, the network is forced to internalize <b>proxies</b> for everything that number depends on: <b>material</b> (learning, from pixels alone, that a star-shape ≈ a queen and is worth far more than a circle), <b>position</b> (king exposure, space, pawn structure, activity — the diffuse features that move an evaluation without changing material), and even faint <b>tactical</b> signals (an undefended piece, an overloaded square) that correlate with the label. None of it is programmed — it's <i>inferred</i> from images and their evaluations. The model builds its own blurry notion of chess value the way a strong player builds <b>intuition</b>: by recognizing patterns, not by calculating.</p>
+    <p>And that's exactly where it — and the analogy — breaks down. This network and human intuition share the same strength (a fast, holistic read of a position) and the same weakness: intuition <b>estimates</b>, it doesn't <b>calculate</b>. It can feel that a position "looks better for White" and still miss that a queen hangs to a two-move sequence. That gap is why the CNN is wrapped in a search: the network supplies the <i>glance</i>, the minimax + quiescence layer supplies the <i>calculation</i> the picture alone can't. The rest of this page is how that glance was built.</p>
+  </div>
+
+  <p class="lead"><b>PixelChess</b> is a chess engine whose evaluation function is a <b>convolutional neural network that only ever sees a picture of the board</b> — never a list of pieces or a bitboard. Below: how a pure vision model was turned into something that actually plays chess, and how the whole thing runs entirely in your browser.</p>
+
+  <h2>The core idea</h2>
+  <p>Modern chess AIs (AlphaZero, Leela) feed the network a <i>symbolic</i> board — stacks of 8×8 planes, one per piece type. PixelChess deliberately does the opposite: the model receives a <b>rendered image</b> of the position and outputs an evaluation. Everything else is built around that constraint.</p>
+
+  <h2>1 · A synthetic, image-labeled dataset</h2>
+  <div class="step">
+    <p>Hundreds of thousands of <b>legal positions</b> were generated two ways — random self-play plies, and directly constructed random legal positions — and <b>stratified by material</b> (sparse ≤10 pieces / medium / dense) so the model isn't biased toward opening-like clutter.</p>
+    <p>Each position was labeled with <b>Stockfish's evaluation</b> (centipawns from White's point of view, clamped to ±800) and grouped into <b>9 ordered evaluation buckets</b>, from "Black winning" to "White winning".</p>
+  </div>
+
+  <h3>The render the model learns from</h3>
+  <div class="step">
+    <p>Positions are drawn as a <b>legible, non-photorealistic</b> image (shown live on the Play tab as "what the model sees"): a neutral board with a grid, each piece a <b>geometric shape + its letter</b>. Side is encoded three redundant ways for the CNN — <b>solid blue = White</b>, <b>hollow pink outline = Black</b>, plus a side-to-move marker; kings and queens get a halo. These are <i>legibility</i> cues (which piece, whose piece), never hints about the evaluation.</p>
+  </div>
+
+  <h2>2 · The evaluation model &amp; how it was trained</h2>
+  <div class="step">
+    <p>A small <b>ResNet-style CNN</b>: a 3-channel stem plus three residual stages (64→128→256 channels) and a global average pool, ~1–2M parameters. A larger ~12M ResNet-18 variant ("BigNet") was also trained. Input is the 320×320 render; the output is the position's evaluation, and summing the ordinal sigmoids then interpolating the bucket centers gives a <b>continuous centipawn</b> value.</p>
+  </div>
+
+  <h3>Choosing the output formulation (this mattered a lot)</h3>
+  <div class="step">
+    <p>How you frame "predict the evaluation" changed the results significantly. Four heads were compared on identical data:</p>
+    <ul>
+      <li><b>Hard classification</b> — plain 9-way softmax (the control).</li>
+      <li><b>Soft labels</b> — cross-entropy against a distance-weighted distribution over neighboring buckets.</li>
+      <li><b>Regression</b> — a single centipawn output.</li>
+      <li><b>Ordinal</b> (winner) — K−1 cumulative sigmoids, P(eval &gt; bucket k), trained with binary cross-entropy.</li>
+    </ul>
+    <p>The <b>ordinal</b> formulation won because it encodes that buckets are <i>ordered</i>. That directly attacked the most damaging error — getting the <b>sign</b> wrong (calling White better when Black is winning): the sign-error rate fell from ~<b>0.20</b> (hard classification) to ~<b>0.17</b>, and to ~<b>0.15</b> at higher resolution.</p>
+  </div>
+
+  <h3>Augmentation was doing regularization, not just adding variety</h3>
+  <div class="step">
+    <p>An instructive failure: training <b>without</b> augmentation on a data subset made the network <b>memorize</b> and collapse — training loss dived toward zero while validation accuracy fell to chance (~0.11 over 9 classes). A broken augmentation config (a degenerate random-crop with zero scale) reproduced the exact same collapse. Light augmentation turned out to be necessary purely as a <b>regularizer</b>, forcing the model to read the position instead of memorizing individual renders.</p>
+  </div>
+
+  <h3>Optimization &amp; convergence</h3>
+  <div class="step">
+    <p>Trained with Adam, dropout, optional label smoothing, gradient clipping, and <b>early stopping on a plateau</b> of the validation metric. A subtlety in reading the curves: the <b>loss flattens well before</b> accuracy stops improving, so patience was tracked on validation "within ±1 bucket" accuracy, not on the loss. The regression head was unstable at first (MAE blowing up past ~1250 cp) until it was <b>tanh-bounded</b> to ±800 with gradient clipping and a lower learning rate, after which it settled around ~230 cp.</p>
+    <p>Two levers reliably moved the needle: <b>more diverse data</b> (material-stratified positions instead of opening-heavy self-play) and <b>resolution</b> (320px clearly beat 160px). <b>Capacity</b> helped too — the ~12M BigNet reached the best "within ±1 bucket" accuracy (≈<b>0.66</b>) versus ≈0.63 for the small net.</p>
+  </div>
+
+  <h3>Where it converged</h3>
+  <div class="step">
+    <p>On held-out test positions the deployed model gets the <b>exact bucket</b> right about a third of the time (~33%), lands <b>within ±1 bucket ~64%</b> of the time, and gets the <b>sign wrong on ~16%</b> of positions. For a network judging chess purely from a picture, "within one bucket two times out of three" is the level that lets the search produce reasonable — if imperfect — play.</p>
+  </div>
+
+  <h3>What didn't work (kept for honesty)</h3>
+  <div class="step">
+    <ul>
+      <li><b>An auxiliary "sign head"</b> — a separate 3-way who's-better output — didn't help. The sign is the <i>hard</i> part, not a cheap side-task the backbone could pick up for free.</li>
+      <li><b>No-augmentation</b> training collapsed into memorization (above).</li>
+      <li><b>Naïve regression</b> diverged until it was bounded and clipped.</li>
+    </ul>
+  </div>
+
+  <h3>The training-hardware saga</h3>
+  <div class="step">
+    <p>Training ran on an <b>AMD Radeon RDNA3 iGPU via ROCm</b> — strictly no CUDA/NVIDIA. It came with caveats: mixed-precision (fp16) crashed because that GPU lacks the required fp16 kernels, so training stayed in fp32; under sustained load the GPU would occasionally hang outright, so many runs fell back to <b>CPU</b>, with the larger models trained on cloud GPUs (Colab T4 / A100).</p>
+  </div>
+
+  <h2>Real examples — training image → label → model inference</h2>
+  <p>Each card below is a <b>real image from the training set</b> (exactly what the model saw), its <b>Stockfish label</b>, and what the <b>model now predicts</b> for that same image. Notice it nails clear and balanced positions, drifts by a bucket on others, and can badly under- or over-shoot in sharp ones — the visual, material-blind nature discussed in <i>Honest limitations</i> below.</p>
+  <div id="examples" class="exgrid">loading examples…</div>
+
+  <h2>3 · From "score one image" to "play chess"</h2>
+  <div class="step">
+    <p>The CNN only scores a single static picture. To play, it's wrapped in a classic search:</p>
+    <ul>
+      <li><b>minimax + alpha-beta</b> pruning</li>
+      <li><b>move ordering</b> (MVV-LVA captures, checks first)</li>
+      <li><b>quiescence search</b> — resolve pending captures at the leaves to avoid the horizon effect</li>
+      <li><b>top-K &amp; root pruning</b> and a <b>transposition cache</b> to keep the number of (expensive) image evaluations down</li>
+      <li>extraction of the <b>principal variation</b>, including the capture sequence quiescence resolves</li>
+    </ul>
+    <p>Every candidate position is rendered, evaluated by the CNN, and the best line is backed up — that's what the ply tabs and the PV on the Play tab show.</p>
+  </div>
+
+  <h2>4 · Running 100% in the browser</h2>
+  <div class="step">
+    <p>The PyTorch model was exported to <b>ONNX</b> and runs with <b>onnxruntime-web</b> — on the CPU (WASM) or, when available, on the <b>GPU (WebGPU)</b>. The search was ported to JavaScript, with <b>chess.js</b> handling move legality. No server does any thinking: the model and engine download once and run on your device.</p>
+  </div>
+
+  <h2>5 · Honest limitations</h2>
+  <div class="step">
+    <p>Because it judges a <b>picture</b> and never counts material symbolically, the model has real blind spots — in sharp positions it can misjudge material or even the sign (e.g. believe a side is fine right after it dropped a queen). Search depth and quiescence compensate <i>partially</i>; the ceiling is the model's visual eval. PixelChess is a <b>proof of concept</b> that a vision-only evaluator can drive a genuinely playable engine — not a Stockfish rival.</p>
+  </div>
+
+  <h2>Stack</h2>
+  <p>
+    <span class="tag">onnxruntime-web · model</span>
+    <span class="tag">chess.js · rules</span>
+    <span class="tag">sprite compositor · bit-exact render</span>
+    <span class="tag">JS minimax + α-β + quiescence · search</span>
+    <span class="tag">PyTorch → ONNX · training</span>
+    <span class="tag">Stockfish · labels</span>
+  </p>
+</div>
+</section>
+
+<script>
+  document.querySelectorAll('.navbtn').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.navbtn').forEach((x) => x.classList.toggle('on', x === b));
+    const v = b.dataset.view;
+    document.getElementById('view-play').style.display = (v === 'play') ? '' : 'none';
+    document.getElementById('view-info').style.display = (v === 'info') ? '' : 'none';
+    window.scrollTo(0, 0);
+  }));
+
+  // Gallery of real training examples (image + Stockfish label + model inference).
+  (async () => {
+    const el = document.getElementById('examples'); if (!el) return;
+    const pawns = (cp) => (cp > 0 ? '+' : '') + (cp / 100).toFixed(1);
+    try {
+      const ex = await (await fetch('examples/examples.json')).json();
+      el.innerHTML = '';
+      for (const e of ex) {
+        const d = Math.abs(e.predBucket - e.trueBucket);
+        const cls = d === 0 ? 'm-ok' : (d === 1 ? 'm-near' : 'm-bad');
+        const mark = d === 0 ? '✓ same bucket' : (d === 1 ? '≈ off by 1' : '✗ off');
+        const c = document.createElement('div'); c.className = 'excard';
+        c.innerHTML = `<img src="${e.img}" alt="training render" loading="lazy">`
+          + `<div class="lab">training label (Stockfish)<br><b>${pawns(e.trueCp)}</b> · ${e.trueRange}</div>`
+          + `<div class="lab">model inference<br><b>${pawns(e.predCp)}</b> · ${e.predRange} <span class="${cls}">${mark}</span></div>`;
+        el.appendChild(c);
+      }
+    } catch (err) { el.textContent = 'could not load examples'; }
+  })();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.webgpu.min.js"></script>
+<script src="vendor/chess.min.js"></script>
+<script src="js/renderer_sprite.js"></script>
+<script src="js/eval.js"></script>
+<script src="js/model.js"></script>
+<script src="js/search.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

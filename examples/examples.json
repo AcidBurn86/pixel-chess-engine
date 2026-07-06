@@ -1,0 +1,47 @@
+[
+ {
+  "img": "examples/ex_0.png",
+  "trueCp": -800,
+  "trueBucket": 0,
+  "trueRange": "-8..-5",
+  "predCp": -624,
+  "predBucket": 0,
+  "predRange": "-8..-5"
+ },
+ {
+  "img": "examples/ex_1.png",
+  "trueCp": -196,
+  "trueBucket": 2,
+  "trueRange": "-3..-1",
+  "predCp": -168,
+  "predBucket": 2,
+  "predRange": "-3..-1"
+ },
+ {
+  "img": "examples/ex_2.png",
+  "trueCp": -32,
+  "trueBucket": 4,
+  "trueRange": "-0.5..+0.5",
+  "predCp": -32,
+  "predBucket": 4,
+  "predRange": "-0.5..+0.5"
+ },
+ {
+  "img": "examples/ex_3.png",
+  "trueCp": 134,
+  "trueBucket": 6,
+  "trueRange": "+1..+3",
+  "predCp": 34,
+  "predBucket": 5,
+  "predRange": "+0.5..+1"
+ },
+ {
+  "img": "examples/ex_4.png",
+  "trueCp": 679,
+  "trueBucket": 8,
+  "trueRange": "+5..+8",
+  "predCp": 3,
+  "predBucket": 4,
+  "predRange": "-0.5..+0.5"
+ }
+]

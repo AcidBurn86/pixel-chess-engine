@@ -1,0 +1,11 @@
+# ── Not part of the published site ──────────────────────────────
+# Dev tooling (kept locally, never deployed)
+tools/
+
+# ── Cruft ───────────────────────────────────────────────────────
+node_modules/
+package.json
+package-lock.json
+*.log
+.DS_Store
+Thumbs.db
