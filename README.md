@@ -148,3 +148,105 @@ current position
 → render each resulting position
 → evaluate each image with the CNN
 → choose a move using search
+```
+
+The current player uses a small search with minimax / alpha-beta and quiescence-style ideas. The CNN supplies the approximate static evaluation.
+
+This means PixelChess is not "playing from pixels only" in the strictest sense. It uses pixels for evaluation, while rules and move generation are explicit.
+
+---
+
+## Why use images at all?
+
+Standard chess engines use much better representations: bitboards, piece lists, hand-engineered features, NNUE accumulators, or policy/value networks over structured board tensors.
+
+This project deliberately uses a visual representation to test a different question: whether a compact vision model can learn enough positional signal from a board image to serve as a rough evaluator.
+
+The result is not meant to be optimal. It is meant to be measurable and inspectable.
+
+---
+
+## Demo
+
+Live demo:
+
+https://acidburn86.github.io/pixel-chess-engine/
+
+The demo runs as a static site.
+
+To serve it locally:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open:
+
+```text
+http://localhost:8000
+```
+
+If the browser supports WebGPU, inference can run faster. Otherwise, it falls back to CPU / WASM depending on browser support.
+
+---
+
+## Repository contents
+
+```text
+index.html            static app and project write-up
+js/                   rendering, preprocessing, model inference, search, UI
+model/net.onnx        trained vision model
+sprites/              assets used by the renderer
+examples/             sample positions
+vendor/chess.min.js   move generation and chess rules
+```
+
+The training pipeline and dataset generator are not included in this repository at the moment. This repository contains the self-contained demo and trained model.
+
+---
+
+## Limitations
+
+Important limitations:
+
+- The model is trained on synthetic images, not real camera images.
+- The visual format is controlled and consistent between training and inference.
+- Stockfish depth 8 is used as the label source, so the target itself is limited.
+- The model predicts coarse buckets, not exact centipawn values.
+- It can miss tactics that require deeper calculation.
+- It does not learn legal move generation from pixels.
+- It is weaker than engines using standard chess representations.
+- The current evaluation is not a formal Elo measurement.
+
+The strongest interpretation of the result is:
+
+> A compact CNN can learn a useful, approximate value signal from a controlled visual rendering of chess positions.
+
+Not:
+
+> A vision model has learned chess in the same sense as a full chess engine.
+
+---
+
+## Possible next steps
+
+Potential improvements:
+
+- compare against a material-only baseline
+- compare against a simple handcrafted evaluation
+- train with ordinal loss instead of plain classification
+- test regression vs bucket classification
+- evaluate playing strength with fixed-depth matches
+- add more positions per bucket
+- test different visual encodings
+- include the full training pipeline for reproducibility
+
+A material-only baseline would be especially useful, because it would show how much of the model's performance comes from material recognition versus positional features.
+
+---
+
+## Author
+
+Built by Marcos Pimienta.
+
+X: [@MarcosPimi](https://x.com/MarcosPimi)
